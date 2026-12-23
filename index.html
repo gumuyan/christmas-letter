@@ -23,14 +23,17 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
 #hint.on{opacity:1;transform:translate(-50%,0);animation:hintPulse 2.8s ease-in-out infinite}
 @keyframes hintPulse{0%,100%{opacity:.85}50%{opacity:1}}
 
-/* gesture control: quiet pill bottom-left; once on, the tiny
-   mirrored camera preview sits top-right, just below the
-   music button (which owns the very corner) */
+/* gesture control, in fixed zones that never overlap:
+   buttons bottom-left (top-left on narrow screens, clear of the
+   bottom mode bar); the mirrored camera preview top-right, just
+   below the music button (which owns the very corner); one small
+   status line directly under the preview; the help panel by the
+   buttons on the opposite side, hidden until asked for */
 /* hidden until the intro animation finishes, so gestures can
    never disturb playback; fades in with the envelope */
 #gestureUI{position:absolute;z-index:21;left:14px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none;flex-direction:column;align-items:flex-start;gap:7px;font-family:"Noto Serif SC","Songti SC",serif;pointer-events:none}
 #gestureUI.ready{display:flex;animation:gestureIn .7s ease both}
-@keyframes gestureIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes gestureIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#gestureUI.ready{animation:none}}
 #gesturePreview{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));right:16px;width:152px;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:1.5px solid rgba(230,240,255,.7);box-shadow:0 10px 28px rgba(0,0,0,.55);background:#0a1424;display:none;pointer-events:auto}
 #gestureUI.on #gesturePreview{display:block}
@@ -38,13 +41,16 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
 #gestureCanvas{position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
 #gesturePose{position:absolute;z-index:3;left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.12em;text-indent:.12em;color:#fff;background:rgba(7,20,44,.72);border:1px solid rgba(255,222,177,.65);border-radius:999px;padding:2px 11px;pointer-events:none}
 #gesturePose.live{color:#ffdeb1;border-color:rgba(255,222,177,.95)}
-#gestureHelp{display:none;grid-template-columns:auto 1fr;column-gap:16px;row-gap:3px;min-width:204px;max-width:min(280px,80vw);font-size:12.5px;line-height:1.5;color:#f2f6fd;background:rgba(7,20,44,.72);border:1px solid rgba(190,215,255,.3);border-radius:14px;padding:9px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#gestureHelp{position:fixed;left:14px;bottom:calc(64px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:none;grid-template-columns:auto 1fr;column-gap:14px;row-gap:2px;width:232px;max-width:calc(100vw - 28px);font-size:12px;line-height:1.45;color:#f2f6fd;background:rgba(7,20,44,.78);border:1px solid rgba(190,215,255,.3);border-radius:14px;padding:8px 13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
 #gestureUI.on.help-on #gestureHelp{display:grid}
 #gestureHelp .gh-k{font-weight:700;letter-spacing:.06em;white-space:nowrap}
 #gestureHelp .gh-v{text-align:right;letter-spacing:.04em;white-space:nowrap}
-#gestureStatus{display:none;max-width:min(320px,76vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;line-height:1.5;font-weight:600;letter-spacing:.03em;color:#eef2fb;background:rgba(7,20,44,.72);border:1px solid rgba(190,215,255,.4);border-radius:999px;padding:5px 13px;backdrop-filter:blur(6px)}
+#gestureStatus{position:fixed;top:calc(192px + env(safe-area-inset-top,0px));right:16px;display:none;max-width:min(252px,calc(100vw - 32px));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12px;line-height:1.5;font-weight:600;letter-spacing:.03em;color:#eef2fb;background:rgba(7,20,44,.72);border:1px solid rgba(190,215,255,.4);border-radius:999px;padding:4px 12px;backdrop-filter:blur(6px);pointer-events:none}
 #gestureUI.on #gestureStatus,#gestureUI.msg #gestureStatus{display:block}
-#gestureUI.msg #gestureStatus{white-space:normal;border-radius:16px;padding:8px 14px}
+/* while the help panel is open it replaces the status line,
+   so the two can never stack on a narrow screen */
+#gestureUI.on.help-on #gestureStatus{display:none}
+#gestureUI.msg #gestureStatus{top:calc(70px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 32px));max-width:none;white-space:normal;text-align:left;border-radius:16px;padding:8px 14px}
 .gesture-row{display:flex;gap:7px;pointer-events:auto}
 #gestureUI button{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(190,215,255,.45);background:rgba(9,26,56,.68);color:#eef2fb;font-family:inherit;font-size:13.5px;font-weight:600;letter-spacing:.08em;text-indent:.04em;padding:8px 15px;min-height:40px;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px);transition:background .25s ease,transform .15s ease,border-color .25s ease}
 #gestureUI button svg{width:17px;height:17px;flex:none}
@@ -53,8 +59,18 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
 #gestureUI button:disabled{opacity:.65;cursor:wait}
 #gestureUI button:focus-visible{outline:2px solid #cfe2ff;outline-offset:3px}
 #gestureHideBtn{font-size:12.5px;padding:8px 13px}
-@media(max-width:900px){#gestureUI{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:10px}}
-@media(max-width:560px){#gesturePreview{width:118px;top:calc(64px + env(safe-area-inset-top,0px));right:12px}#gestureHelp{min-width:188px;font-size:12px}#gestureStatus{font-size:12px;max-width:72vw}#gestureUI button{font-size:13px;padding:7px 13px;min-height:38px}}
+@media(max-width:900px){
+ #gestureUI{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto;left:10px}
+ /* help drops below the top-left buttons and stays clear of
+    the preview: its width leaves the preview's column free */
+ #gestureHelp{left:10px;bottom:auto;top:calc(58px + env(safe-area-inset-top,0px));width:min(232px,calc(100vw - 152px))}
+}
+@media(max-width:560px){
+ #gesturePreview{width:118px;top:calc(64px + env(safe-area-inset-top,0px));right:12px}
+ #gestureStatus{top:calc(161px + env(safe-area-inset-top,0px));right:12px;max-width:calc(100vw - 24px)}
+ #gestureUI.msg #gestureStatus{top:calc(66px + env(safe-area-inset-top,0px));width:calc(100vw - 24px)}
+ #gestureUI button{font-size:13px;padding:7px 12px;min-height:38px}
+}
 /* music toggle: one quiet round button, top-right, no top bar.
    Note + sound waves while playing (waves pulse), a slash and
    dimmed note while off. */
@@ -1384,7 +1400,8 @@ async function startGesture(){
    $('gestureLabel').textContent='关闭手势';
    $('gestureHideBtn').hidden=false;
    setGestureStatus('把手伸到镜头前 · 张开手掌散成星河');
-   showGestureHelp(6500); /* instructions fade away on their own */
+   /* help stays hidden until the 说明 button asks for it, so the
+      preview and status line start out clean and unstacked */
    gestureLoop(gen);
  }catch(e){
    if(gen!==gestureGen)return;
@@ -1925,15 +1942,24 @@ function figParams(FA){ const c=FA.f, p=FA.prev, t=FA.blend, o={};
 const coupleAxes=psi=>{ const F=[Math.sin(psi),0,Math.cos(psi)]; return {F,Rc:vX(F,UP)}; };
 const rotY=(f,a)=>{ const left=vM(vX(f,UP),-1); return vN(vA(vM(f,Math.cos(a)),vM(left,Math.sin(a)))); };
 const bases=(C,ax,fp)=>({man:vA(C,vA(vM(ax.F,fp.man[0]),vM(ax.Rc,fp.man[1]))),lady:vA(C,vA(vM(ax.F,fp.lady[0]),vM(ax.Rc,fp.lady[1])))});
-// dance floor: low at this tree's base, clear of the bottom buttons;
-// they dwell at each side and cross the centre (adapted anchor, see above)
+// dance floor: at this tree's base, well inside the frame — the
+// couple dwells at each side and crosses the centre, but their
+// centre never passes ~71% of the width and their feet rest at
+// ~65-76% of the height (the gown's front hem projects a few
+// percent lower), so both dancers stay whole on desktop and
+// phone alike, clear of the edges, the Merry Christmas
+// lettering and the bottom buttons (adapted anchor, see above).
+// groundFromNdc inverts proj() for a feet point (world y=-.25)
+// so (nx,ny) is where the feet actually land on screen. Note
+// the depth sign: skinDancer maps local z to world -z, so the
+// returned Z is the local depth whose negation proj() sees.
 function groundFromNdc(nx,ny){ const k=1.26*zoom, A=ny-.12, Z=(13.0619*A+6.2422*k)/(.9689*A-.2474*k), zp=-.2474*-.25-.9689*Z+13; return [nx*zp*aspect/k,Z]; }
 function pathC(){
-  const narrow=aspect<.8;
-  WZ.Sw=narrow?4.2:3.2;
+  const t=clamp((aspect-.5)/.7,0,1); // 0 = phone, 1 = wide desktop
+  WZ.Sw=2.9+(2.8-2.9)*t;
   const sn=Math.sin(WZ.Om), s=Math.sign(sn)*Math.pow(Math.abs(sn),.35);
   WZ.fade=.4+.6*smoothstepJS(.25,.75,Math.abs(s));
-  const side=narrow?.44:.54, ny=narrow?-.42:-.74;
+  const side=.30+.12*t, ny=-.30-.22*t;
   const [X,Z]=groundFromNdc(side*s,ny); return [X/WZ.Sw,0,Z/WZ.Sw];
 }
 function initFeet(){ const C=pathC(), ax=coupleAxes(WZ.psi), b=bases(C,ax,FIGS.natural), mk=(base,fw,rt)=>{ const p=vA(base,vA(vM(ax.F,fw),vM(ax.Rc,rt))); return {from:[p[0],p[2]],to:[p[0],p[2]],t0:0,t1:0}; };
@@ -1991,7 +2017,7 @@ const lerpArm=(a,b,t)=>({man:{L:[vLerp(a.man.L[0],b.man.L[0],t),vLerp(a.man.L[1]
   lady:{L:[vLerp(a.lady.L[0],b.lady.L[0],t),vLerp(a.lady.L[1],b.lady.L[1],t)],R:[vLerp(a.lady.R[0],b.lady.R[0],t),vLerp(a.lady.R[1],b.lady.R[1],t)]}});
 function skinDancer(D,S,off){
   const Pw=WZ.L.P, Cw=WZ.L.C, Sw=WZ.Sw, Rv=S.Rv, Vv=S.Vv, a=WZ.a, om=D.omega||0, aom=Math.min(1.4,Math.abs(om)), lady=D.kind==='lady';
-  const pel=D.j.pelvis, f=D.f, r=D.r, out=[0,0,0], fa=WZ.fade, sk=Sw/4.3, szK=Math.max(.42,sk*.95), alK=Math.min(1,sk*sk*.9);
+  const pel=D.j.pelvis, f=D.f, r=D.r, out=[0,0,0], fa=WZ.fade, sk=Sw/4.3, szK=Math.max(.42,sk*.95), alK=Math.min(1,sk*sk*1.6); // alpha up a little: the couple now dances smaller, keep them luminous
   for(let i=0;i<D.n;i++){ let x,y,z;
     if(D.G[i]===0){ const b1=D.bones[D.B1[i]], b2=D.bones[D.B2[i]], w=D.W[i], M1=b1.M, M2=b2.M, J1=b1.Ja, J2=b2.Ja;
       const l1x=D.L1[i*3],l1y=D.L1[i*3+1],l1z=D.L1[i*3+2], l2x=D.L2[i*3],l2y=D.L2[i*3+1],l2z=D.L2[i*3+2];
