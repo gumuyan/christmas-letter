@@ -112,6 +112,24 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
    exactly as in the original and screen-blended over the tree, so its
    additive glow survives; below the envelope, photos and buttons */
 #fxgl{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;mix-blend-mode:screen}
+/* transplanted 01/02/06 layer: gifts, gold-framed photos on the tree
+   and the star pulse, under the envelope; snow falls on #sparkles */
+#romance{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+/* theme + snow toggles: quiet round buttons top-left, mirroring the
+   music button; hidden until the intro finishes. On narrow screens
+   they drop below the gesture row so nothing ever overlaps. */
+#romanceUI{position:fixed;z-index:22;top:calc(14px + env(safe-area-inset-top,0px));left:16px;display:none;flex-direction:column;gap:8px}
+#romanceUI.ready{display:flex;animation:gestureIn .7s ease both}
+#romanceUI button{width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;appearance:none;border:1px solid rgba(190,215,255,.42);background:rgba(9,26,56,.55);color:#ffdeb1;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);-webkit-tap-highlight-color:transparent;transition:background .25s,border-color .25s,color .25s,transform .15s}
+#romanceUI button:hover{background:rgba(22,52,102,.85);border-color:rgba(190,215,255,.9)}
+#romanceUI button:active{transform:scale(.93)}
+#romanceUI button:disabled{opacity:.45;cursor:default}
+#romanceUI button:focus-visible{outline:2px solid #cfe2ff;outline-offset:3px}
+#romanceUI button.active{background:rgba(122,78,32,.72);border-color:rgba(255,222,177,.95)}
+#romanceUI button svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){#romanceUI{top:calc(58px + env(safe-area-inset-top,0px));left:10px}}
+@media(max-width:560px){#romanceUI button{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){#romanceUI.ready{animation:none}}
 #burstFlash{position:fixed;left:50%;top:45%;width:min(88vmin,760px);aspect-ratio:1;z-index:5;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%) scale(.25);opacity:0;background:radial-gradient(circle,rgba(255,236,200,.85),rgba(255,190,110,.35) 42%,transparent 68%);mix-blend-mode:screen}
 #burstFlash.go{animation:burstFlash .85s ease-out both}
 @keyframes burstFlash{0%{opacity:.95;transform:translate(-50%,-50%) scale(.22)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
@@ -329,6 +347,7 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
 <div id="warmGlow" aria-hidden="true"></div>
 <canvas id="sparkles" aria-hidden="true"></canvas>
 <canvas id="fxgl" aria-hidden="true"></canvas>
+<canvas id="romance" aria-hidden="true"></canvas>
 <div id="burstFlash" aria-hidden="true"></div>
 <div id="photoLayer" aria-label="照片墙"></div>
 <div id="modeBar" role="group" aria-label="照片、上传与信封">
@@ -337,6 +356,10 @@ body{margin:0;overflow:hidden;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Pi
 <button type="button" id="envToggleBtn" disabled title="收起信封"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span id="envToggleLabel">收起信封</span></button>
 </div>
 <input id="photoInput" type="file" accept="image/*" multiple hidden>
+<div id="romanceUI" role="group" aria-label="树色与雪花">
+<button type="button" id="themeBtn" disabled aria-label="切换树色 · 当前原色" title="树色 · 原色（点按切换）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 6.5 10H9l-4 6h4.5L7 21h10l-2.5-5H19l-4-6h2.5z"/><circle id="themeDot" cx="12" cy="13" r="1.8" fill="#ffdeb1" stroke="none"/></svg></button>
+<button type="button" id="snowBtn" class="active" disabled aria-pressed="true" aria-label="关闭冰晶雪花" title="冰晶雪花 · 开"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3.6 10.4l3.4-.9-.9-3.4M20.4 13.6l-3.4.9.9 3.4M6.1 17.9l.9-3.4-3.4-.9M17.9 6.1l-.9 3.4 3.4.9"/></svg></button>
+</div>
 <button type="button" id="musicBtn" aria-pressed="true" aria-label="关闭音乐" title="关闭音乐 · Christmas List">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M9 18.5V6l10-2v11.5"/>
@@ -595,7 +618,7 @@ function createGL(cv,blessing){
  function use(id){
     let {p,u}=programs[id];gl.useProgram(p);
     if(u.dye)gl.uniform3fv(u.dye,tintColor);
-    if(u.personal)gl.uniform1f(u.personal,settings.theme==='original'?0:1);
+    if(u.personal)gl.uniform1f(u.personal,themeMix);
     if(u.fullness)gl.uniform1f(u.fullness,settings.particles/100);
     if(u.snowLevel)gl.uniform1f(u.snowLevel,settings.snow/100);
     if(u.codeAlpha)gl.uniform1f(u.codeAlpha,settings.code&&(!settings.to||(secShown>4.4&&secShown<40.1))?1:0);
@@ -654,7 +677,7 @@ function createGL(cv,blessing){
 
 const settings=JSON.parse($('settings').textContent),total=49.8;
 const cv=$('tree'),stage=$('stage'),hint=$('hint');
-let engine,drive=baseMotion,tintColor=[1,1,1];
+let engine,drive=baseMotion,tintColor=[1,1,1],themeMix=0;
 let run=false,sec=0,cover=true,ended=false,zero=0,secShown=26.47,inset=0,toastId=0;
 /* Free trackball rotation: qRot is the scene orientation as a
    quaternion, turned about screen-space axes by dragging, so the
@@ -677,6 +700,8 @@ function unlockGesture(){
  ui.classList.add('ready');
  btn.disabled=false;btn.removeAttribute('aria-disabled');btn.removeAttribute('title');
   document.querySelectorAll('#modeBar .mode-btn').forEach(b=>b.disabled=false);
+ $('romanceUI').classList.add('ready');
+ document.querySelectorAll('#romanceUI button').forEach(b=>b.disabled=false);
   showHint(photoState.seeded?'动画结束 · 开启手势，或点下方按钮玩照片':'照片已准备好 · 张开散成星河后捏住弹出',4200);
 }
 window.__finishAnimation=()=>{cover=false;run=false;sec=total;ended=true;unlockGesture();updateHint();dirty=true;show();return sec};
@@ -786,6 +811,7 @@ function frame(now){
     if(Math.abs(scatterTarget-scatter)<.0015)scatter=scatterTarget;
     moving=gliding=true;
   }
+  updateTheme(realDt);
   if(Math.abs(scatter-(frame._sv??-1))>.004){frame._sv=scatter;document.documentElement.style.setProperty('--scatter',scatter.toFixed(3))}
   if(scatter>.02)moving=true; /* star-sea breathing */
   if(!gestureOn||now-(frame._sparkAt||0)>=33){frame._sparkAt=now;drawSparkles(now)}
@@ -1529,7 +1555,8 @@ function setMode(next,opts){
   layoutPhotos(changed&&next!=='tree');
   if(changed&&next!=='tree'&&!reduceMotion)flashBurst();
   if(!opts.quiet&&!gestureOn){
-    if(next==='tree')showHint('粒子汇聚，重组圣诞树',2200);
+    if(next==='tree')showHint(photoState.seeded?'粒子汇聚，重组圣诞树':
+      ($('app').classList.contains('env-sealed')?'照片挂在树上啦 · 收起信封看得更清楚':'照片挂在树上啦'),2600);
     else if(next==='burst')showHint(photoState.seeded&&!photoState.hintedSeed?'示例照片 · 点「上传照片」换成你的':'散成星河 · 点照片拿起',2800);
     else showHint('照片拿起啦 · 点照片换一张 · 握拳聚回成树',2800);
     if(photoState.seeded)photoState.hintedSeed=true;
@@ -1560,7 +1587,7 @@ const MAX_PHOTOS=12,MAX_BYTES=30*1024*1024;
 function loadImage(url){
   return new Promise((resolve,reject)=>{
     const img=new Image();const t=setTimeout(()=>reject(new Error('timeout')),9000);
-    img.onload=()=>{clearTimeout(t);resolve()};
+    img.onload=()=>{clearTimeout(t);resolve(img)};
     img.onerror=()=>{clearTimeout(t);reject(new Error('decode'))};
     img.src=url;
   });
@@ -1577,9 +1604,9 @@ async function handleFiles(fileList){
     if(f.size>MAX_BYTES){tooBig++;continue}
     const url=URL.createObjectURL(f);
     try{
-      await loadImage(url);
+      const img=await loadImage(url);
       const cap=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim().slice(0,18)||'圣诞快乐';
-      added.push({cap:cap,url:url});
+      added.push({cap:cap,url:url,img:img,bornAt:performance.now()});
     }catch(_){URL.revokeObjectURL(url);failed++}
   }
   if(tooBig)toast('有图片超过 30MB，已跳过');
@@ -1590,7 +1617,7 @@ async function handleFiles(fileList){
   renderPhotos();
   if(!gestureUnlocked)showHint('照片已准备好 · 动画结束后张开散成星河',3400);
   else if(mode==='tree')setMode('burst');
-  else{layoutPhotos(true);if(!gestureOn)showHint('已加入 '+added.length+' 张 · 点照片拿起',2800)}
+  else{layoutPhotos(true);if(!gestureOn)showHint('已加入 '+added.length+' 张 · 点照片拿起 · 聚回挂树上',2800)}
 }
 document.querySelectorAll('#modeBar .mode-btn').forEach(b=>
   b.addEventListener('click',()=>{if(b.dataset.mode==='photo'&&mode==='photo')advancePhoto();else setMode(b.dataset.mode)}));
@@ -1606,6 +1633,383 @@ window.__photoState=()=>({mode:mode,count:photoState.items.length,featured:photo
 window.__setMode=setMode;
 seedPhotos();
 addEventListener('resize',()=>layoutPhotos(false));
+
+/* ============================================================
+   01 定制树色 / 02 合照挂树 / 06 冰晶雪花, transplanted from
+   the same tutorial repository as the butterfly + waltz below
+   (https://github.com/ecoai-xing/ai-christmas-tree, MIT licence;
+   the full notice sits at that transplant and covers this too):
+   - 01 the seven THEMES + names and the click-to-cycle button,
+     the treetop star's beat pulse (1+beat*.07, glow 150+beat*25)
+     and the breathing gift family under the tree (the sprite
+     painters and GIFT_PLAN below are the original code as-is);
+   - 02 uploaded photos in the glowing gold frame of the
+     original billboard shader (gold border, photo inside),
+     hung on the cone at the original golden-angle spacing;
+   - 06 the romantic snow: six-armed crystal flake sprites over
+     a far layer of drifting dots, plus the foreground glowing
+     star flakes.
+   Adaptations, only where this page differs from the original:
+   - the default is this page's own untouched colours: the theme
+     button cycles 原色 -> the original seven -> 原色, and only a
+     click ever recolours the tree, through the dye/personal
+     wash the tree's shaders already carry (themeMix 0 = the
+     original picture, bit for bit). 冷杉绿 therefore tints here
+     (mix 1) where it was the original's untinted default, and
+     流动七彩 cycles the dye hue at the original -.04 turns/s
+     instead of per-particle;
+   - gifts, framed photos and the star pulse draw on their own
+     2D layer (#romance, under the envelope) projected with this
+     tree's own viewRot, so they turn with the tree and dim
+     round the back; they fade out while the tree is scattered
+     into the star sea and return as it gathers. The snow falls
+     on the foreground sparkles layer, over the envelope and
+     under the letter, as in the original;
+   - everything here fades in only once the intro film has
+     finished, exactly like the butterfly and waltz, so playback
+     and the composed default frame are never disturbed. Snow
+     can be switched off again with its button.
+   ============================================================ */
+const romanceCv=$('romance'),romanceCtx=romanceCv.getContext('2d');
+let romanceClock=0,romanceDrawn=false;
+function sizeRomance(){
+  const dpr=Math.min(devicePixelRatio||1,1.5);
+  romanceCv.width=innerWidth*dpr;romanceCv.height=innerHeight*dpr;
+  romanceCv.style.width=innerWidth+'px';romanceCv.style.height=innerHeight+'px';
+  romanceCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+sizeRomance();addEventListener('resize',()=>{sizeRomance();if(SN.on)seedSnow(false)});
+function clearRomance(){
+  if(romanceDrawn){romanceCtx.clearRect(0,0,innerWidth,innerHeight);romanceDrawn=false}
+}
+/* this tree's projection (world.glsl project() at the resting
+   zoom .931), so added things sit on the tree and turn with it.
+   Film units: x right, y down, tree top y=-350, base y~300,
+   star centre y=-402; rotation is about (0,-30,0). */
+function projectTree(p){
+  refreshRotMat();
+  const x=p[0],y=p[1]+30,z=p[2];
+  const qx=rotMat[0]*x+rotMat[3]*y+rotMat[6]*z;
+  const qy=rotMat[1]*x+rotMat[4]*y+rotMat[7]*z;
+  const qz=rotMat[2]*x+rotMat[5]*y+rotMat[8]*z;
+  const mag=.931/(1-qz/4330);
+  return {x:qx*mag,y:(qy-30+.079*qz)*mag,z:qz,mag:mag};
+}
+function facingOf(n){
+  refreshRotMat();
+  const l=Math.hypot(n[0],n[1],n[2])||1;
+  return (rotMat[2]*n[0]+rotMat[5]*n[1]+rotMat[8]*n[2])/l;
+}
+
+/* ---------- 01 tree colour themes (original table + names) ---------- */
+const THEMES=[{c:[.2,.8,.35],mix:0,rb:0,ui:'#5fd38a'},{c:[1,.42,.72],mix:1,rb:0,ui:'#ff8cc6'},{c:[.68,.45,1],mix:1,rb:0,ui:'#b48cff'},
+  {c:[.95,.97,1],mix:1,rb:0,ui:'#f2f4ff'},{c:[1,.78,.28],mix:1,rb:0,ui:'#ffd166'},{c:[.42,.75,1],mix:1,rb:0,ui:'#7cc4ff'},{c:[1,1,1],mix:1,rb:1,ui:'#ff9ad5'}];
+const THEME_NAMES=['冷杉绿','玫瑰粉','薰衣草紫','冰雪白','香槟金','冰川蓝','流动七彩'];
+const THEME={i:-1,cur:[1,.78,.28,0,0],tgt:[1,.78,.28,0,0]};
+function hsv2rgb(h,s,v){
+  h=((h%1)+1)%1;
+  const f=k=>{const x=(k+h*6)%6;return v-v*s*Math.max(0,Math.min(x,4-x,1))};
+  return [f(5),f(3),f(1)];
+}
+function setTheme(i){
+  THEME.i=i;
+  if(i<0)THEME.tgt=[THEME.cur[0],THEME.cur[1],THEME.cur[2],0,0];
+  else{const t=THEMES[i];THEME.tgt=[t.c[0],t.c[1],t.c[2],1,t.rb]}
+  const b=$('themeBtn'),name=i<0?'原色':THEME_NAMES[i];
+  b.style.color=i<0?'':THEMES[i].ui;
+  b.classList.toggle('active',i>=0);
+  $('themeDot').setAttribute('fill',i<0?'#ffdeb1':THEMES[i].ui);
+  b.setAttribute('aria-label','切换树色 · 当前'+name);
+  b.title='树色 · '+name+'（点按切换）';
+  showHint('树色 · '+name,1800);
+  dirty=true;
+}
+function updateTheme(dt){
+  const k=1-Math.exp(-dt*3);
+  let moving=false;
+  for(let j=0;j<5;j++){
+    const d=THEME.tgt[j]-THEME.cur[j];
+    if(Math.abs(d)>.0015)moving=true;
+    THEME.cur[j]+=d*k;
+  }
+  const rb=THEME.cur[4];
+  if(rb>.003){
+    const c=hsv2rgb(performance.now()/1000*.04,.72,1);
+    tintColor=[0,1,2].map(j=>THEME.cur[j]*(1-rb)+c[j]*rb);
+    moving=true;
+  }else tintColor=[THEME.cur[0],THEME.cur[1],THEME.cur[2]];
+  themeMix=THEME.cur[3]*.88;
+  if(moving)dirty=true;
+}
+$('themeBtn').addEventListener('click',e=>{
+  e.stopPropagation();
+  setTheme(THEME.i>=THEMES.length-1?-1:THEME.i+1);
+});
+
+/* ---------- 06 romantic snow: crystal flakes + far dots + star flakes ---------- */
+function flakeSprite(seed){
+  const S=96, c=document.createElement('canvas'); c.width=c.height=S; const g=c.getContext('2d'), m=S/2;
+  g.translate(m,m); g.strokeStyle='rgba(255,255,255,.95)'; g.lineCap='round'; g.shadowColor='rgba(170,190,255,.9)'; g.shadowBlur=6;
+  const L=S*.42, br=[.35+seed*.1,.6,.8-seed*.08];
+  for(let a=0;a<6;a++){ g.save(); g.rotate(a*Math.PI/3); g.lineWidth=2.6; g.beginPath(); g.moveTo(0,0); g.lineTo(0,-L); g.stroke();
+    br.forEach((p,k)=>{ const len=L*(.32-k*.07)*(1+seed*.3); g.lineWidth=1.8; g.beginPath(); g.moveTo(0,-L*p); g.lineTo(len*.8,-L*p-len*.7); g.moveTo(0,-L*p); g.lineTo(-len*.8,-L*p-len*.7); g.stroke(); });
+    g.restore(); }
+  g.beginPath(); g.arc(0,0,S*.07,0,TAU); g.fillStyle='rgba(255,255,255,.9)'; g.fill();
+  return c;
+}
+const SN={on:true,a:0,sprites:[0,1,2,3].map(k=>flakeSprite(k/3)),fl:[],dots:[]};
+function snowSpawn(f,top){ f.x=Math.random()*innerWidth; f.y=top?-(Math.random()*innerHeight*1.1)-30:Math.random()*innerHeight; f.s=10+Math.pow(Math.random(),2)*30; f.v=28+f.s*1.6+Math.random()*20; f.rot=Math.random()*TAU; f.vr=(Math.random()-.5)*.8; f.sw=Math.random()*TAU; f.sp=SN.sprites[(Math.random()*4)|0]; f.al=.55+Math.random()*.45; return f; }
+function dotSpawn(d,top){ d.x=Math.random()*innerWidth; d.y=top?-(Math.random()*innerHeight*1.1)-10:Math.random()*innerHeight; d.r=.8+Math.random()*2.4; d.v=20+Math.random()*45; d.sw=Math.random()*TAU; d.al=.35+Math.random()*.6; return d; }
+function seedSnow(top){
+  SN.fl=Array.from({length:Math.round(70+innerWidth/14)},()=>snowSpawn({},top));
+  SN.dots=Array.from({length:Math.round(140+innerWidth/6)},()=>dotSpawn({},top));
+}
+function setSnow(on){
+  SN.on=on;
+  if(on)seedSnow(true);
+  const b=$('snowBtn');
+  b.classList.toggle('active',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+  b.setAttribute('aria-label',on?'关闭冰晶雪花':'开启冰晶雪花');
+  b.title=on?'冰晶雪花 · 开':'冰晶雪花 · 关';
+}
+$('snowBtn').addEventListener('click',e=>{
+  e.stopPropagation();
+  setSnow(!SN.on);
+  showHint(SN.on?'冰晶雪花 · 开':'冰晶雪花 · 关',1600);
+});
+const STAR_TINT=['255,250,235','255,236,190','255,214,236','226,238,255'];
+let starFlakes=[];
+function starSpawn(f,init){ f.x=Math.random()*innerWidth; f.y=init?Math.random()*innerHeight:-(10+Math.random()*60); f.r=3.5+Math.random()*6.5; f.v=22+Math.random()*38; f.rot=Math.random()*TAU; f.vr=(Math.random()-.5)*1.6; f.tw=Math.random()*TAU; f.tint=STAR_TINT[(Math.random()*4)|0]; f.life=(innerHeight+60-f.y)/f.v; f.max=f.life; return f; }
+function starPath(g,x,y,r,rot){ g.beginPath(); for(let i=0;i<10;i++){ const a=rot+i*Math.PI/5, rr=i%2?r*.42:r; g.lineTo(x+Math.sin(a)*rr,y-Math.cos(a)*rr); } g.closePath(); }
+function drawSnowForeground(ctx,dt,fade){
+  SN.a=clamp(SN.a+((SN.on&&fade>0)?dt/1.5:-dt/1.8),0,1);
+  if(SN.a<=0)return;
+  if(SN.on&&!SN.fl.length)seedSnow(false);
+  if(!starFlakes.length)starFlakes=Array.from({length:26},()=>starSpawn({},true));
+  const W=innerWidth,H=innerHeight,time=romanceClock,step=reduceMotion?0:dt;
+  /* far layer: drifting dots */
+  ctx.globalCompositeOperation='lighter';
+  for(const d of SN.dots){ d.y+=d.v*step; d.x+=Math.sin(time*.8+d.sw)*12*step; if(d.y>H+10){ if(SN.on)dotSpawn(d,true); else continue; }
+    ctx.fillStyle='rgba(200,210,255,'+(d.al*SN.a*.8)+')'; ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,TAU); ctx.fill(); }
+  /* foreground glowing star flakes */
+  for(const f of starFlakes){ f.y+=f.v*step; f.x+=Math.sin(time*.7+f.tw)*10*step; f.rot+=f.vr*step; f.life-=step; if(f.life<=0||f.y>H+40)starSpawn(f);
+    const ph=f.life/f.max, fd=ph>.25?1:ph/.25, tw=.55+.45*Math.sin(time*(2.5+f.r*.3)+f.tw), a=fd*tw*SN.a, glint=Math.pow(Math.max(0,Math.sin(time*1.7+f.tw*3)),18);
+    const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*3); g.addColorStop(0,'rgba('+f.tint+','+(.45*a)+')'); g.addColorStop(1,'rgba('+f.tint+',0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(f.x,f.y,f.r*3,0,TAU); ctx.fill();
+    const rr=f.r*(1+.35*glint);
+    starPath(ctx,f.x,f.y,rr,f.rot); ctx.fillStyle='rgba('+f.tint+','+Math.min(1,(.95+glint)*a)+')'; ctx.fill();
+    starPath(ctx,f.x,f.y,rr*.45,f.rot); ctx.fillStyle='rgba(255,255,255,'+Math.min(1,a+glint*fd)+')'; ctx.fill(); }
+  /* near layer: six-armed ice crystals */
+  ctx.globalCompositeOperation='source-over';
+  for(const f of SN.fl){ f.y+=f.v*step; f.x+=Math.sin(time*.6+f.sw)*18*step; f.rot+=f.vr*step; if(f.y>H+40){ if(SN.on)snowSpawn(f,true); else continue; }
+    ctx.save(); ctx.globalAlpha=f.al*SN.a; ctx.translate(f.x,f.y); ctx.rotate(f.rot); ctx.drawImage(f.sp,-f.s/2,-f.s/2,f.s,f.s); ctx.restore(); }
+  ctx.globalAlpha=1;
+}
+
+/* ---------- 01 gifts under the tree (original sprite painters) ---------- */
+function sprite(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.lineJoin='round'; g.lineCap='round'; draw(g,w,h);
+  const o=document.createElement('canvas'); o.width=w; o.height=h; const og=o.getContext('2d');
+  og.shadowColor='rgba(255,236,214,.55)'; og.shadowBlur=w*.06; og.drawImage(c,0,0); og.shadowBlur=0; og.drawImage(c,0,0); return o; }
+const gLin=(g,x0,y0,x1,y1,stops)=>{ const q=g.createLinearGradient(x0,y0,x1,y1); stops.forEach(([o,c])=>q.addColorStop(o,c)); return q; };
+const gRad=(g,x,y,r0,x1,y1,r1,stops)=>{ const q=g.createRadialGradient(x,y,r0,x1,y1,r1); stops.forEach(([o,c])=>q.addColorStop(o,c)); return q; };
+function glint(g,x,y,r,a){ g.save(); g.globalCompositeOperation='lighter'; g.fillStyle=`rgba(255,250,240,${a})`; g.beginPath();
+  for(let i=0;i<8;i++){ const an=i*Math.PI/4, rr=i%2?r*.18:r; g.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr); } g.closePath(); g.fill(); g.restore(); }
+function glitter(g,x0,y0,w,h,n,a,seed){ let s=seed; const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
+  g.save(); g.globalCompositeOperation='lighter'; for(let i=0;i<n;i++){ g.fillStyle=`rgba(255,248,230,${a*rnd()})`; g.fillRect(x0+rnd()*w,y0+rnd()*h,1.6,1.6); } g.restore(); }
+function bow(g,cx,cy,s,c1,c2){ // satin bow: two loops, tails, knot
+  const sat=(x0,x1)=>gLin(g,x0,0,x1,0,[[0,c2],[.45,c1],[.55,'rgba(255,255,255,.85)'],[.65,c1],[1,c2]]);
+  g.fillStyle=sat(cx-s,cx); g.beginPath(); g.moveTo(cx,cy); g.bezierCurveTo(cx-s*1.1,cy-s*.9,cx-s*1.25,cy+s*.25,cx,cy); g.fill();
+  g.fillStyle=sat(cx,cx+s); g.beginPath(); g.moveTo(cx,cy); g.bezierCurveTo(cx+s*1.1,cy-s*.9,cx+s*1.25,cy+s*.25,cx,cy); g.fill();
+  g.fillStyle=c2; g.beginPath(); g.moveTo(cx-3,cy); g.quadraticCurveTo(cx-s*.5,cy+s*.5,cx-s*.55,cy+s*.85); g.lineTo(cx-s*.3,cy+s*.75); g.lineTo(cx+2,cy); g.fill();
+  g.beginPath(); g.moveTo(cx+3,cy); g.quadraticCurveTo(cx+s*.5,cy+s*.5,cx+s*.6,cy+s*.8); g.lineTo(cx+s*.35,cy+s*.72); g.lineTo(cx-2,cy); g.fill();
+  g.fillStyle=gRad(g,cx-3,cy-3,1,cx,cy,s*.22,[[0,'#fff'],[.4,c1],[1,c2]]); g.beginPath(); g.ellipse(cx,cy,s*.2,s*.16,0,0,TAU); g.fill(); }
+const PAPER=[{b:['#fbf3e4','#d9c7a8'],r:['#f6d58a','#b98a3a'],pat:'rgba(214,176,96,.35)'},{b:['#e2f0ff','#9fb7d8'],r:['#ffffff','#a9b6c9'],pat:'rgba(255,255,255,.45)'},
+  {b:['#ffd9e6','#d69aae'],r:['#f7c9a9','#b9785a'],pat:'rgba(255,255,255,.4)'},{b:['#c4223e','#6e0f22'],r:['#f6d58a','#b98a3a'],pat:'rgba(255,214,140,.28)'}];
+const VELVET=[['#8a1838','#3a0614'],['#1d6b4f','#082a1f'],['#2c3d82','#0d1638']];
+function paperBox(v){ return sprite(256,256,(g)=>{ const P=PAPER[v];
+  g.fillStyle=gLin(g,40,110,216,240,[[0,P.b[0]],[1,P.b[1]]]); g.fillRect(44,112,168,124);
+  g.fillStyle=P.pat; for(let y=124;y<232;y+=18) for(let x=54+((y/18)%2)*9;x<206;x+=18){ g.beginPath(); g.arc(x,y,2.2,0,TAU); g.fill(); }
+  g.fillStyle='rgba(0,0,0,.12)'; g.fillRect(44,112,168,10);
+  g.fillStyle=gLin(g,32,86,224,118,[[0,P.b[0]],[.5,'#ffffff'],[1,P.b[1]]]); g.globalAlpha=.92; g.fillRect(34,88,188,30); g.globalAlpha=1;
+  g.fillStyle=gLin(g,112,0,144,0,[[0,P.r[1]],[.5,P.r[0]],[.56,'rgba(255,255,255,.9)'],[.62,P.r[0]],[1,P.r[1]]]); g.fillRect(114,88,28,148);
+  g.fillStyle=gLin(g,0,92,0,114,[[0,P.r[1]],[.45,P.r[0]],[.55,'#fff'],[1,P.r[1]]]); g.fillRect(34,96,188,14);
+  bow(g,128,88,46,P.r[0],P.r[1]); glitter(g,40,86,180,150,70,.7,7+v); glint(g,196,94,14,.9); }); }
+function velvetBox(v){ return sprite(256,256,(g)=>{ const [c0,c1]=VELVET[v];
+  const r=14, x=46,y=104,w=164,h=132; g.fillStyle=gRad(g,96,130,10,128,170,150,[[0,c0],[.7,c1],[1,'#050208']]); g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
+  g.fillStyle=gRad(g,90,120,4,90,120,70,[[0,'rgba(255,255,255,.32)'],[1,'rgba(255,255,255,0)']]); g.beginPath(); g.roundRect(x,y,w,h,r); g.fill();
+  glitter(g,x,y,w,h,160,.25,31+v);
+  g.fillStyle=gRad(g,100,90,4,128,100,110,[[0,c0],[1,c1]]); g.beginPath(); g.roundRect(38,84,180,30,12); g.fill();
+  g.strokeStyle=gLin(g,0,0,256,0,[[0,'#a87a30'],[.5,'#ffe7a6'],[1,'#a87a30']]); g.lineWidth=10; g.beginPath(); g.moveTo(128,86); g.lineTo(128,234); g.stroke();
+  g.lineWidth=7; g.beginPath(); g.moveTo(40,100); g.lineTo(216,100); g.stroke();
+  for(let i=0;i<8;i++){ const an=i/8*TAU; g.fillStyle=gLin(g,128,86,128+Math.cos(an)*30,86+Math.sin(an)*20,[[0,'#ffe7a6'],[1,'#a87a30']]); g.beginPath(); g.ellipse(128+Math.cos(an)*15,84+Math.sin(an)*10,17,8,an,0,TAU); g.fill(); }
+  g.fillStyle=gRad(g,124,80,1,128,84,10,[[0,'#fff'],[1,'#c9973c']]); g.beginPath(); g.arc(128,84,8,0,TAU); g.fill(); glint(g,70,112,12,.7); }); }
+function hatBox(v){ return sprite(256,256,(g)=>{ const [c0,c1]=VELVET[v];
+  g.fillStyle=gLin(g,46,0,210,0,[[0,c1],[.35,c0],[.5,'rgba(255,255,255,.35)'],[.62,c0],[1,c1]]); g.beginPath(); g.moveTo(52,120); g.lineTo(52,214); g.ellipse(128,214,76,22,0,Math.PI,0,true); g.lineTo(204,120); g.closePath(); g.fill();
+  glitter(g,52,120,152,110,120,.3,57+v);
+  g.strokeStyle='rgba(255,231,166,.75)'; g.lineWidth=3; for(const yy of [150,186]){ g.beginPath(); g.ellipse(128,yy,76,20,0,0,Math.PI); g.stroke(); }
+  g.fillStyle=gRad(g,110,110,5,128,120,90,[[0,c0],[.8,c1],[1,'#050208']]); g.beginPath(); g.ellipse(128,118,84,26,0,0,TAU); g.fill();
+  g.fillStyle='rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(112,112,40,8,-.08,0,TAU); g.fill(); bow(g,128,110,40,'#ffe7a6','#a87a30'); glint(g,180,128,11,.8); }); }
+function snowGlobe(v){ return sprite(256,256,(g)=>{ const cx=128, cy=108, R=86;
+  g.fillStyle=gLin(g,60,190,196,242,[[0,'#f6d58a'],[.5,'#b98a3a'],[1,'#6b4a1c']]); g.beginPath(); g.moveTo(66,190); g.lineTo(190,190); g.lineTo(206,240); g.lineTo(50,240); g.closePath(); g.fill();
+  g.fillStyle='rgba(255,240,200,.6)'; g.fillRect(60,196,136,4);
+  g.save(); g.beginPath(); g.arc(cx,cy,R,0,TAU); g.clip();
+  g.fillStyle=gRad(g,cx,cy-20,10,cx,cy,R,[[0,v?'rgba(255,214,236,.28)':'rgba(190,220,255,.28)'],[1,v?'rgba(140,90,150,.55)':'rgba(60,90,150,.55)']]); g.fillRect(cx-R,cy-R,R*2,R*2);
+  g.fillStyle='rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(cx,cy+R*.78,R*.9,R*.32,0,0,TAU); g.fill();
+  for(let k=0;k<4;k++){ const w=46-k*10, y=cy+34-k*20; g.fillStyle=gLin(g,cx-w,0,cx+w,0,[[0,'#0c4a32'],[.5,'#2fa36d'],[1,'#0c4a32']]); g.beginPath(); g.moveTo(cx-w,y); g.lineTo(cx,y-30); g.lineTo(cx+w,y); g.closePath(); g.fill(); }
+  g.fillStyle='#ffe7a6'; g.beginPath(); g.arc(cx,cy-52,4,0,TAU); g.fill();
+  let s=3+v; const rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; }; g.fillStyle='rgba(255,255,255,.9)'; for(let i=0;i<55;i++){ g.beginPath(); g.arc(cx-R+rnd()*R*2,cy-R+rnd()*R*1.7,.8+rnd()*1.8,0,TAU); g.fill(); }
+  g.restore();
+  g.strokeStyle='rgba(230,240,255,.8)'; g.lineWidth=2.5; g.beginPath(); g.arc(cx,cy,R,0,TAU); g.stroke();
+  g.fillStyle=gRad(g,cx-38,cy-44,2,cx-30,cy-36,46,[[0,'rgba(255,255,255,.85)'],[1,'rgba(255,255,255,0)']]); g.beginPath(); g.ellipse(cx-34,cy-40,30,18,-.7,0,TAU); g.fill();
+  g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=5; g.beginPath(); g.arc(cx,cy,R-10,.15*Math.PI,.42*Math.PI); g.stroke(); glint(g,cx+52,cy-50,16,.95); }); }
+function stocking(v){ return sprite(256,320,(g)=>{ const c0=v?'#c4223e':'#2a6d58', c1=v?'#5e0c1c':'#0b2c22';
+  g.fillStyle=gRad(g,110,150,10,120,190,170,[[0,c0],[1,c1]]); g.beginPath(); g.moveTo(80,80); g.lineTo(80,210); g.quadraticCurveTo(80,286,150,290); g.lineTo(196,290); g.quadraticCurveTo(236,288,232,256); g.quadraticCurveTo(228,228,190,226); g.lineTo(168,226); g.lineTo(168,80); g.closePath(); g.fill();
+  glitter(g,80,90,150,200,180,.22,91+v);
+  g.fillStyle='rgba(255,240,240,.82)'; g.beginPath(); g.moveTo(186,226); g.quadraticCurveTo(232,226,232,258); g.quadraticCurveTo(232,288,196,290); g.quadraticCurveTo(212,262,186,226); g.fill();
+  g.strokeStyle='rgba(255,255,255,.85)'; g.lineWidth=3; const sx0=124, sy0=170; for(let i=0;i<6;i++){ const an=i*Math.PI/3; g.beginPath(); g.moveTo(sx0,sy0); g.lineTo(sx0+Math.cos(an)*22,sy0+Math.sin(an)*22); g.stroke();
+    g.beginPath(); g.moveTo(sx0+Math.cos(an)*12,sy0+Math.sin(an)*12); g.lineTo(sx0+Math.cos(an+.5)*18,sy0+Math.sin(an+.5)*18); g.stroke(); }
+  for(let i=0;i<26;i++){ const x=72+(i%9)*13, y=58+Math.floor(i/9)*14; g.fillStyle=gRad(g,x-3,y-3,1,x,y,12,[[0,'#ffffff'],[.6,'#f1ece6'],[1,'rgba(220,210,205,.9)']]); g.beginPath(); g.arc(x+(i%2)*3,y,11,0,TAU); g.fill(); }
+  g.strokeStyle=gLin(g,0,0,40,0,[[0,'#b98a3a'],[1,'#f6d58a']]); g.lineWidth=4; g.beginPath(); g.moveTo(170,52); g.quadraticCurveTo(196,20,186,58); g.stroke(); glint(g,196,240,12,.8); }); }
+function candyCane(){ return sprite(256,384,(g)=>{ g.save(); g.lineCap='round';
+  const path=()=>{ g.beginPath(); g.moveTo(140,360); g.lineTo(140,110); g.arc(104,110,36,0,Math.PI,true); g.lineTo(68,138); };
+  g.lineWidth=30; g.strokeStyle='#fbf3ee'; path(); g.stroke();
+  g.lineWidth=30; g.setLineDash([16,20]); g.strokeStyle='#c4223e'; path(); g.stroke(); g.setLineDash([]);
+  g.lineWidth=8; g.strokeStyle='rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(133,350); g.lineTo(133,112); g.arc(104,110,29,0,Math.PI*.9,true); g.stroke();
+  g.restore(); bow(g,140,170,30,'#2fa36d','#0c4a32'); glint(g,112,80,12,.9); }); }
+const GIFT_TEX={paper:[0,1,2,3].map(paperBox),velvet:[0,1,2].map(velvetBox),hat:[0,1,2].map(hatBox),globe:[0,1].map(snowGlobe),stock:[0,1].map(stocking),cane:[candyCane()]};
+for(const k in GIFT_TEX) GIFT_TEX[k]=GIFT_TEX[k].map(c=>({img:c,ratio:c.height/c.width}));
+const GIFT_PLAN=[['paper',0,.95],['globe',0,.95],['velvet',0,.9],['stock',0,1],['paper',3,1.05],['hat',1,.95],['cane',0,1.05],['velvet',2,.85],
+  ['paper',1,.85],['globe',1,.85],['stock',1,.95],['paper',2,.9],['hat',0,.85],['velvet',1,.95]];
+const giftRng=RNG(241225);
+const GIFTS=GIFT_PLAN.map(([kind,v,sz],i)=>{
+  const T=GIFT_TEX[kind][v];
+  return {img:T.img,ratio:T.ratio,sz:sz,i:i,
+    a:i/GIFT_PLAN.length*TAU+giftRng()*.25,
+    r:(2.7+(i%3)*.55+giftRng()*.35)*74,
+    tw:giftRng()*TAU};
+});
+
+/* ---------- 01 star pulse + 02 framed photos + gifts, on the tree ---------- */
+function drawRomance(dt,fade,scale,cx,cy){
+  if(fade<=0){clearRomance();return}
+  romanceDrawn=true;
+  romanceClock+=reduceMotion?0:dt;
+  const ctx=romanceCtx,time=romanceClock;
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  const treeAlpha=fade*(1-smooth01(scatter*1.35));
+  if(treeAlpha<=.01)return;
+  const narrow=innerWidth<640;
+  const items=[];
+  for(const g of GIFTS){
+    const p=[Math.sin(g.a)*g.r*(narrow?1.18:1),
+             296+(g.i%3)*15+(narrow?58:0),
+             Math.cos(g.a)*g.r*.9];
+    const pr=projectTree(p);
+    items.push({kind:'gift',g:g,pr:pr,facing:facingOf([Math.sin(g.a),0,Math.cos(g.a)])});
+  }
+  const ups=photoState.items.filter(it=>it.url&&it.img);
+  ups.forEach((item,k)=>{
+    if(!item.treePos){
+      /* original addPhoto spacing: golden angle, heights spread
+         over the cone (lifted a little here so some hang clear
+         of the envelope) */
+      const h=.35+((k*.37)%1)*.47;
+      item.treePos={v:1-h,a:k*2.4+Math.random(),sd:Math.random()};
+    }
+    const tp=item.treePos,r=(24+318*tp.v)*1.04;
+    const p=[Math.sin(tp.a)*r,-348+640*tp.v,Math.cos(tp.a)*r];
+    const pr=projectTree(p);
+    items.push({kind:'photo',item:item,tp:tp,pr:pr,
+      facing:facingOf([Math.sin(tp.a),-.32,Math.cos(tp.a)])});
+  });
+  items.sort((a,b)=>a.pr.z-b.pr.z);
+  for(const it of items){
+    const x=cx+it.pr.x*scale,y=cy+it.pr.y*scale;
+    if(it.kind==='gift'){
+      const g=it.g;
+      const alpha=treeAlpha*(it.facing<0?.45:1);
+      const size=clamp(104*scale,29,86)*g.sz*(it.pr.mag/.931)*
+        (1+.018*Math.sin(time*1.7+g.tw));
+      ctx.save();
+      ctx.globalAlpha=alpha*.32;
+      ctx.fillStyle='#000';
+      ctx.beginPath();ctx.ellipse(x,y+size*.05,size*.36,size*.08,0,0,TAU);ctx.fill();
+      ctx.globalAlpha=alpha;
+      ctx.drawImage(g.img,x-size/2,y-size*g.ratio+size*.06,size,size*g.ratio);
+      /* breathing glow, the original's second additive pass */
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=alpha*(.12+.1*Math.sin(time*1.7+g.tw));
+      ctx.drawImage(g.img,x-size/2,y-size*g.ratio+size*.06,size,size*g.ratio);
+      ctx.restore();
+    }else{
+      const item=it.item,tp=it.tp;
+      const faceA=clamp((it.facing+.22)/.55,0,1);
+      if(faceA<=0)continue;
+      const born=item.bornAt?clamp((performance.now()-item.bornAt)/650):1;
+      const bornScale=.6+.4*(1-Math.pow(1-born,3));
+      const size=clamp(664*scale*.931*.118,31,62)*(it.pr.mag/.931)*
+        (.7+.3*Math.max(0,it.facing))*bornScale;
+      const alpha=treeAlpha*faceA*born;
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha=alpha*(.4+.14*Math.sin(time*1.9+tp.sd*9));
+      const glow=size*2.15;
+      ctx.drawImage(warmSprite,x-glow/2,y-glow/2,glow,glow);
+      ctx.globalCompositeOperation='source-over';
+      ctx.translate(x,y);
+      ctx.rotate((tp.sd-.5)*.3+Math.sin(time*.8+tp.sd*9)*.05);
+      ctx.globalAlpha=alpha;
+      /* hanging string + hook */
+      ctx.strokeStyle='rgba(255,222,177,.55)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(0,-size/2);ctx.lineTo(0,-size/2-size*.22);ctx.stroke();
+      ctx.fillStyle='rgba(255,222,177,.9)';
+      ctx.beginPath();ctx.arc(0,-size/2,Math.max(1.6,size*.035),0,TAU);ctx.fill();
+      /* glowing gold frame, the original billboard border */
+      const grad=ctx.createLinearGradient(0,-size/2,0,size/2);
+      grad.addColorStop(0,'#ffe3a1');grad.addColorStop(.5,'#e9bd6a');grad.addColorStop(1,'#b98a3a');
+      ctx.fillStyle=grad;
+      ctx.fillRect(-size/2,-size/2,size,size);
+      const b=size*.065,inner=size-2*b,img=item.img;
+      const iw=img.naturalWidth||inner,ih=img.naturalHeight||inner,s=Math.min(iw,ih);
+      try{ctx.drawImage(img,(iw-s)/2,(ih-s)*.4,s,s,-inner/2,-inner/2,inner,inner)}catch(_){}
+      ctx.strokeStyle='rgba(255,244,214,.85)';ctx.lineWidth=1;
+      ctx.strokeRect(-inner/2,-inner/2,inner,inner);
+      ctx.restore();
+    }
+  }
+  /* treetop star, pulsing on the beat */
+  const sp=projectTree([0,-402,0]);
+  const sx=cx+sp.x*scale,sy=cy+sp.y*scale;
+  const beat=reduceMotion?.35:Math.pow(Math.max(0,Math.sin(time*TAU/1.3)),8);
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  const glowSize=Math.max(54,(150+beat*46)*scale*1.15)*(sp.mag/.931);
+  ctx.globalAlpha=treeAlpha*(.3+.38*beat);
+  ctx.drawImage(coolSprite,sx-glowSize/2,sy-glowSize/2,glowSize,glowSize);
+  const spike=Math.max(17,(36+beat*15)*scale)*(1+beat*.07);
+  ctx.globalAlpha=treeAlpha*(.45+.5*beat);
+  ctx.fillStyle='#fff6e1';
+  ctx.beginPath();
+  ctx.moveTo(sx,sy-spike);
+  ctx.quadraticCurveTo(sx,sy,sx+spike,sy);
+  ctx.quadraticCurveTo(sx,sy,sx,sy+spike);
+  ctx.quadraticCurveTo(sx,sy,sx-spike,sy);
+  ctx.quadraticCurveTo(sx,sy,sx,sy-spike);
+  ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha=1;
+}
+window.__setTheme=setTheme;
+window.__setSnow=setSnow;
+window.__romanceState=()=>({theme:THEME.i,
+  themeName:THEME.i<0?'原色':THEME_NAMES[THEME.i],
+  themeMix:+themeMix.toFixed(3),snowOn:SN.on,snowA:+SN.a.toFixed(2),
+  flakes:SN.fl.length,dots:SN.dots.length,starFlakes:starFlakes.length,
+  gifts:GIFTS.length,
+  treePhotos:photoState.items.filter(it=>it.url&&it.img).length,
+  clock:+romanceClock.toFixed(2)});
+
 /* Opened directly with #gesture (a standalone copy, not the share
    frame): rest on the final composed frame with gestures unlocked
    and the envelope on its way, and point at the one remaining tap. */
@@ -1749,7 +2153,7 @@ function off(P){ const na=gl.getProgramParameter(P.p,gl.ACTIVE_ATTRIBUTES); for(
 function projJS(x,y,z,ang){ const c=Math.cos(ang),s=Math.sin(ang),xz=x*c-z*s,zz=x*s+z*c,cp=.96891242,sp=-.24740396,yp=y*cp-zz*sp,zp=y*sp+zz*cp+13;
   return {x:xz*1.26*zoom/(zp*aspect), y:(yp-6)*1.26*zoom/zp+.12, z:zp}; }
 
-/* ================== effects: butterfly + waltz couple (romantic snow not transplanted) ================== */
+/* ================== effects: butterfly + waltz couple ================== */
 const VS_DY=`precision highp float;attribute vec4 aP;attribute vec4 aC;uniform float uPx;varying vec4 vC;`+PROJ+`
 void main(){vec3 v=proj(aP.xyz);if(v.z<0.3||aC.a<0.002){gl_Position=vec4(3.0,3.0,0.0,1.0);gl_PointSize=0.0;return;}
  gl_Position=vec4(ndc(v),0.0,1.0);float rad=max(1.0,3.6-v.z*0.13);gl_PointSize=rad*2.0*1.6*aP.w*uZoom*uPx/900.0;vC=aC;}`;
@@ -1944,11 +2348,13 @@ const rotY=(f,a)=>{ const left=vM(vX(f,UP),-1); return vN(vA(vM(f,Math.cos(a)),v
 const bases=(C,ax,fp)=>({man:vA(C,vA(vM(ax.F,fp.man[0]),vM(ax.Rc,fp.man[1]))),lady:vA(C,vA(vM(ax.F,fp.lady[0]),vM(ax.Rc,fp.lady[1])))});
 // dance floor: at this tree's base, well inside the frame — the
 // couple dwells at each side and crosses the centre, but their
-// centre never passes ~71% of the width and their feet rest at
-// ~65-76% of the height (the gown's front hem projects a few
-// percent lower), so both dancers stay whole on desktop and
-// phone alike, clear of the edges, the Merry Christmas
-// lettering and the bottom buttons (adapted anchor, see above).
+// centre never passes ~71% of the width. On phones the lettering
+// sits at ~62-68% of the height, so the floor is raised there
+// (feet ~60%, heads ~49%, beside the tree base and clear above
+// the script); on desktop the lettering is near the bottom, so
+// feet rest at ~76% (the gown's front hem projects a few percent
+// lower). Either way both dancers stay whole, clear of the
+// edges, the lettering and the bottom buttons.
 // groundFromNdc inverts proj() for a feet point (world y=-.25)
 // so (nx,ny) is where the feet actually land on screen. Note
 // the depth sign: skinDancer maps local z to world -z, so the
@@ -1959,7 +2365,7 @@ function pathC(){
   WZ.Sw=2.9+(2.8-2.9)*t;
   const sn=Math.sin(WZ.Om), s=Math.sign(sn)*Math.pow(Math.abs(sn),.35);
   WZ.fade=.4+.6*smoothstepJS(.25,.75,Math.abs(s));
-  const side=.30+.12*t, ny=-.30-.22*t;
+  const side=.38+.04*t, ny=-.20-.32*t;
   const [X,Z]=groundFromNdc(side*s,ny); return [X/WZ.Sw,0,Z/WZ.Sw];
 }
 function initFeet(){ const C=pathC(), ax=coupleAxes(WZ.psi), b=bases(C,ax,FIGS.natural), mk=(base,fw,rt)=>{ const p=vA(base,vA(vM(ax.F,fw),vM(ax.Rc,rt))); return {from:[p[0],p[2]],to:[p[0],p[2]],t0:0,t1:0}; };
@@ -2064,13 +2470,18 @@ function updateWaltz(dt){
   const ctx={mp,lp,mf,mr,lf,lr,mShR,lShL,lchest,T:vM(ax.Rc,-1)};
   S.arms=lerpArm(armSet(FA.prev.arms,ctx),armSet(FA.f.arms,ctx),FA.blend);
   MAN.omega=WZ.omega; LADY.omega=WZ.omega+spinRate;
-  /* keystone: under the pitched camera a vertical at the side of
-     the frame leans outward (its top is nearer, so perspective
-     pushes it further from centre); shear the dancers back by
-     exactly that much, so the couple stands upright and square
-     to the picture wherever they are on the floor. The sign
-     matters: + here doubles the lean instead of cancelling it. */
-  { const X0=(mp[0]+lp[0])/2*WZ.Sw, Z0=(mp[2]+lp[2])/2*WZ.Sw, zp0=.0619-.9689*Z0+13; WZ.keyK=-.2474*X0/zp0; }
+  /* Upright correction, measured on rendered frames (head centroid
+     vs hem centroid) across eight couple headings and every figure:
+     the choreography's own silhouette leans with its top to the
+     left whenever the couple turns side-on to the camera (the
+     lady's back-lean and gown train read as a diagonal axis), by
+     about a sixth of their height, while front/back views are
+     already square. A shear proportional to |sin(psi)| cancels
+     exactly that: heads stay over feet at every heading. The
+     small constant term keeps front views square under the
+     pitched camera. (The original's keystone term alone, either
+     sign, left the side views visibly slanted.) */
+  WZ.keyK=-.06+.44*Math.abs(Math.sin(WZ.psi));
   poseDancer(MAN,S,mf); poseDancer(LADY,S,lf);
   skinDancer(LADY,S,0); skinDancer(MAN,S,LADY.n);
   WZ.S={C:[0,0,0],S};
@@ -2152,6 +2563,7 @@ function drawSparkles(now){
   const fade=clamp(overlayClock/1.6);
   if(scatter<.01&&fade<=0){
     if(sparklesDrawn){sparkleCtx.clearRect(0,0,innerWidth,innerHeight);sparklesDrawn=false}
+    clearRomance();
     fx.draw(0,false,false);
     return;
   }
@@ -2188,6 +2600,11 @@ function drawSparkles(now){
     }
     ctx.globalAlpha=1;
   }
+  /* (06) ice-crystal snow over everything but the letter, and
+     (01/02) gifts, gold-framed photos and the star pulse on the
+     tree layer beneath the envelope */
+  drawSnowForeground(ctx,dt,fade);
+  drawRomance(dt,fade,scale,cx,cy);
   /* (2)+(3) the transplanted butterfly and waltz couple, on their
      own WebGL layer; they switch on (and fly/fade in) the moment
      the intro ends, exactly as their original toggles did */
